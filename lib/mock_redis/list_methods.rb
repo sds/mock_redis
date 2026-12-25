@@ -191,7 +191,7 @@ class MockRedis
       end
 
       index = index.to_i
-      unless (0...llen(key)).cover?(index)
+      unless (-llen(key)...llen(key)).cover?(index)
         raise Error.command_error('ERR index out of range', self)
       end
 
