@@ -22,6 +22,11 @@ RSpec.describe '#lset(key, index, value)' do
     expect(@redises.lindex(@key, 0)).to eq('newthing')
   end
 
+  it 'counts a negative index from the end of the list' do
+    @redises.lset(@key, -1, 'newthing')
+    expect(@redises.lrange(@key, 0, -1)).to eq(%w[v0 newthing])
+  end
+
   it 'stringifies value' do
     @redises.lset(@key, 0, 12_345)
     expect(@redises.lindex(@key, 0)).to eq('12345')
@@ -37,6 +42,14 @@ RSpec.describe '#lset(key, index, value)' do
     expect do
       @redises.lset(@key, 100, 'value')
     end.to raise_error(Redis::CommandError)
+  end
+
+  it 'raises an exception for indices just outside the list' do
+    [2, -3].each do |index|
+      expect do
+        @redises.lset(@key, index, 'value')
+      end.to raise_error(Redis::CommandError)
+    end
   end
 
   it_should_behave_like 'a list-only command'
