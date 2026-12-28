@@ -26,6 +26,9 @@ RSpec.describe '#keys()' do
       @redises.set('mock-redis-test:regexp-key4-', 40)
       @redises.set('mock-redis-test:regexp-key4b', 40)
       @redises.set('mock-redis-test:regexp-key4c', 40)
+      @redises.set('mock-redis-test:regexp-key5.a', 40)
+      @redises.set('mock-redis-test:regexp-key5xa', 40)
+      @redises.set('mock-redis-test:regexp-key6^$', 40)
 
       @redises.set('mock-redis-test:special-key?', 'true')
       @redises.set('mock-redis-test:special-key*', 'true')
@@ -137,9 +140,41 @@ RSpec.describe '#keys()' do
       end
     end
 
+    describe 'the . character' do
+      it "is treated as literal (not 'any character')" do
+        expect(@redises.keys('mock-redis-test:regexp-key5.a').sort).to eq(
+          [
+            'mock-redis-test:regexp-key5.a',
+          ]
+        )
+      end
+    end
+
+    describe 'the ^ and $ characters' do
+      it 'are treated as literals (not anchors)' do
+        expect(@redises.keys('mock-redis-test:regexp-key6^$').sort).to eq(
+          [
+            'mock-redis-test:regexp-key6^$',
+          ]
+        )
+      end
+    end
+
     describe 'character classes ([a-c])' do
       it 'specifies a range which matches any lowercase letter from "a" to "c"' do
         expect(@redises.keys('mock-redis-test:regexp-key4[a-c]').sort).to eq(
+          [
+            'mock-redis-test:regexp-key4a',
+            'mock-redis-test:regexp-key4b',
+            'mock-redis-test:regexp-key4c',
+          ]
+        )
+      end
+    end
+
+    describe 'character classes ([c-a])' do
+      it 'treats a reversed range like the same range in order' do
+        expect(@redises.keys('mock-redis-test:regexp-key4[c-a]').sort).to eq(
           [
             'mock-redis-test:regexp-key4a',
             'mock-redis-test:regexp-key4b',
