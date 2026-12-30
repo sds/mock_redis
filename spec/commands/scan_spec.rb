@@ -71,6 +71,16 @@ RSpec.describe '#scan' do
       end
     end
 
+    context 'when giving a custom match filter with a dot' do
+      let(:match) { 'mock.key*' }
+      let(:data) { ['mock.key1', 'mock.key2', 'mockXkey3'].to_h { |e| [e, nil] } }
+      let(:expected) { ['0', %w[mock.key1 mock.key2]] }
+
+      it 'returns a 0 cursor and the filtered collection' do
+        expect(subject.scan(0, count: count, match: match)).to eq(expected)
+      end
+    end
+
     context 'when giving a custom match and type filter' do
       let(:data) do
         { 'mock:stringkey' => 'mockvalue',

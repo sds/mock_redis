@@ -402,13 +402,41 @@ class MockRedis
       true
     end
 
+    # Redis glob patterns: * and ? are wildcards, [...] matches one character
+    # from a set, a backslash escapes the next character, and everything else
+    # is literal.
     def redis_pattern_to_ruby_regex(pattern)
-      Regexp.new(
-        "^#{pattern}$".
-        gsub(/([+|(){}])/, '\\\\\1').
-        gsub(/(?<!\\)\?/, '\\1.').
-        gsub(/([^\\])\*/, '\\1.*')
-      )
+      regex = pattern.gsub(/\\(.)|\[(\^?)((?:\\.|[^\]\\]-.|[^\]\\]|\\\z)*)\]?|([*?])|./m) do
+        literal, negate, set, wildcard = Regexp.last_match.captures
+        if literal
+          Regexp.escape(literal)
+        elsif set
+          redis_set_to_ruby_regex(set, negate == '^')
+        elsif wildcard
+          wildcard == '*' ? '.*' : '.'
+        else
+          Regexp.escape(Regexp.last_match(0))
+        end
+      end
+      Regexp.new("\\A#{regex}\\z", Regexp::MULTILINE)
+    end
+
+    # Like Redis, a set may be left open, a range may be written in either
+    # order, and [] matches nothing while [^] matches any character.
+    def redis_set_to_ruby_regex(set, negate)
+      items = set.scan(/\\(.)|(.)-(.)|(.)/m).map do |escaped, low, high, char|
+        next escape_in_ruby_set(escaped || char) unless low
+
+        low, high = high, low if low > high
+        "#{escape_in_ruby_set(low)}-#{escape_in_ruby_set(high)}"
+      end
+      return negate ? '.' : '(?!)' if items.empty?
+
+      "[#{'^' if negate}#{items.join}]"
+    end
+
+    def escape_in_ruby_set(char)
+      char == '&' ? '\\&' : Regexp.escape(char)
     end
 
     def remove_expiration(key)
