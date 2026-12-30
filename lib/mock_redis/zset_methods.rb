@@ -263,7 +263,7 @@ class MockRedis
 
     def zrange(key, start, stop, options = {})
       with_zset_at(key) do |z|
-        if options[:byscore]
+        if options[:byscore] || options[:by_score]
           # With REV, arguments are (max, min) not (min, max)
           min = options[:rev] ? stop : start
           max = options[:rev] ? start : stop
@@ -272,7 +272,7 @@ class MockRedis
           results = results.reverse if options[:rev]
           results = apply_limit(results, options[:limit])
           to_response(results, options)
-        elsif options[:bylex]
+        elsif options[:bylex] || options[:by_lex]
           # With REV, arguments are (max, min) not (min, max)
           lex_min = options[:rev] ? stop : start
           lex_max = options[:rev] ? start : stop

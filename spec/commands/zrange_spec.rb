@@ -96,6 +96,33 @@ RSpec.describe '#zrange(key, start, stop [, :with_scores => true])' do
     end
   end
 
+  context 'with by_score option', redis: '6.2' do
+    it 'returns elements within score range' do
+      expect(@redises.zrange(@key, 1, 2, by_score: true)).to eq(%w[Washington Adams])
+    end
+
+    it 'supports rev and limit options' do
+      expect(@redises.zrange(@key, 3, 1, by_score: true, rev: true, limit: [0, 2])).
+        to eq(%w[Jefferson Adams])
+    end
+  end
+
+  context 'with by_lex option', redis: '6.2' do
+    before do
+      @lex_key = 'mock-redis-test:zrange-lex'
+      @redises.zadd(@lex_key, [[0, 'a'], [0, 'b'], [0, 'c'], [0, 'd']])
+    end
+
+    it 'returns elements within lexicographical range' do
+      expect(@redises.zrange(@lex_key, '[b', '(d', by_lex: true)).to eq(%w[b c])
+    end
+
+    it 'supports rev and limit options' do
+      expect(@redises.zrange(@lex_key, '+', '-', by_lex: true, rev: true, limit: [1, 2])).
+        to eq(%w[c b])
+    end
+  end
+
   context 'with rev option' do
     it 'returns elements in reverse order' do
       expect(@redises.zrange(@key, 0, 1, rev: true)).to eq(%w[Madison Jefferson])
