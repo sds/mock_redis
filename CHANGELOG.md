@@ -1,5 +1,9 @@
 # MockRedis Changelog
 
+### 0.57.0
+
+* Fix `KEYS` and `MATCH` option of scan commands to properly handle regexes
+
 ### 0.56.0
 
 * Add support for `redis-rb` 6 and return `GEOPOS` coordinates as floats under RESP3
