@@ -51,11 +51,18 @@ class MockRedis
       pop_multi
       return if in_multi?
 
+      # Like Redis, run the remaining commands when one fails, and raise
+      # the first error afterwards, as redis-rb does.
+      error = nil
       responses = @transaction_futures.map do |future|
         result = send(*future.command)
         future.store_result(result)
         future.value
+      rescue Redis::CommandError => e
+        error ||= e
+        e
       end
+      raise error if error
 
       responses
     ensure

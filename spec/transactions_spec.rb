@@ -48,6 +48,19 @@ RSpec.describe 'transactions (multi/exec/discard)' do
       expect(@redises.get('test')).to eq '1'
     end
 
+    it 'runs the remaining commands when one of them fails' do
+      @redises.set('foo', 'bar')
+      @redises.set('counter', 5)
+      expect do
+        @redises.multi do |r|
+          r.lpush('foo', 'baz')
+          r.incr('counter')
+        end
+      end.to raise_error(Redis::WrongTypeError)
+      expect(@redises.get('counter')).to eq '6'
+      expect(@redises.get('foo')).to eq 'bar'
+    end
+
     it 'permits nesting via blocks' do
       # Have to use only the mock here. redis-rb has a bug in it where
       # nested #multi calls raise NoMethodError because it gets a nil
