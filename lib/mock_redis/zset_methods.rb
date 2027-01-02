@@ -258,6 +258,7 @@ class MockRedis
       assert_has_args(keys, 'zinterstore')
 
       data[destination] = combine_weighted_zsets(keys, options, :intersection)
+      remove_expiration(destination)
       zcard(destination)
     end
 
@@ -432,6 +433,7 @@ class MockRedis
       assert_has_args(keys, 'zunionstore')
 
       data[destination] = combine_weighted_zsets(keys, options, :union)
+      remove_expiration(destination)
       zcard(destination)
     end
 

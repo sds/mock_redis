@@ -31,6 +31,12 @@ RSpec.describe '#restore(key, ttl, value)' do
       expect(@dst.restore(@key, 0, @dumped_value, replace: true)).to eq('OK')
       expect(@dst.get(@key)).to eq('123')
     end
+
+    it 'removes the expiration of the replaced key' do
+      @dst.expire(@key, 1000)
+      @dst.restore(@key, 0, @dumped_value, replace: true)
+      expect(@dst.ttl(@key)).to eq(-1)
+    end
   end
 
   it 'sets ttl in ms' do

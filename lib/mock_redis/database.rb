@@ -175,6 +175,7 @@ class MockRedis
         raise Error.command_error('BUSYKEY Target key name already exists.', self)
       end
       data[key] = Marshal.load(value) # rubocop:disable Security/MarshalLoad
+      remove_expiration(key)
       if ttl > 0
         pexpire(key, ttl)
       end
@@ -231,6 +232,7 @@ class MockRedis
 
       if key != newkey
         data[newkey] = data.delete(key)
+        remove_expiration(newkey)
         if has_expiration?(key)
           set_expiration(newkey, expiration(key))
           remove_expiration(key)

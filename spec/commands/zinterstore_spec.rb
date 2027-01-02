@@ -39,6 +39,14 @@ RSpec.describe '#zinterstore(destination, keys, '\
     )
   end
 
+  it 'removes the expiration of destination' do
+    @redises.zadd(@dest, 10, 'ten')
+    @redises.expire(@dest, 1000)
+
+    @redises.zinterstore(@dest, [@primes])
+    expect(@redises.ttl(@dest)).to eq(-1)
+  end
+
   it 'raises an error if keys is empty' do
     expect do
       @redises.zinterstore(@dest, [])

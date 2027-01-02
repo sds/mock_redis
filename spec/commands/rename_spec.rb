@@ -34,6 +34,12 @@ RSpec.describe '#rename(key, newkey)' do
     expect(@redises.get(@newkey)).to eq('oof')
   end
 
+  it 'removes the expiration of newkey' do
+    @redises.set(@newkey, 'rab', ex: 1000)
+    @redises.rename(@key, @newkey)
+    expect(@redises.ttl(@newkey)).to eq(-1)
+  end
+
   it 'keeps expiration' do
     @redises.expire(@key, 1000)
     @redises.rename(@key, @newkey)

@@ -49,6 +49,7 @@ class MockRedis
       with_set_at(destination) do |set|
         set.replace(sdiff(*keys))
       end
+      remove_expiration(destination)
       scard(destination)
     end
 
@@ -66,6 +67,7 @@ class MockRedis
       with_set_at(destination) do |set|
         set.replace(sinter(*keys))
       end
+      remove_expiration(destination)
       scard(destination)
     end
 
@@ -180,6 +182,7 @@ class MockRedis
       with_set_at(destination) do |dest_set|
         dest_set.replace(sunion(*keys))
       end
+      remove_expiration(destination)
       scard(destination)
     end
 
