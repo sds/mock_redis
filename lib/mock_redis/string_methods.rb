@@ -7,9 +7,9 @@ class MockRedis
 
     def append(key, value)
       assert_stringy(key)
-      data[key] ||= ''
-      data[key] << value
-      data[key].length
+      assert_type(value)
+      data[key] = join_bytes(data[key] || '', value.to_s)
+      data[key].bytesize
     end
 
     def bitfield(*args)
@@ -117,7 +117,11 @@ class MockRedis
 
     def getrange(key, start, stop)
       assert_stringy(key)
-      (data[key] || '')[start..stop]
+      return '' if start < 0 && stop < 0 && start > stop
+
+      value = data[key] || ''
+      start, stop = [start, stop].map { |i| i < 0 ? [i + value.bytesize, 0].max : i }
+      join_bytes(value.byteslice(start..stop) || '')
     end
 
     def getset(key, value)
@@ -263,46 +267,15 @@ class MockRedis
       assert_stringy(key, 'ERR bit is not an integer or out of range')
       retval = getbit(key, offset)
 
-      str = data[key] || ''
-
       offset = offset.to_i
       offset_of_byte = offset / 8
-      offset_within_byte = offset % 8
+      bitmask = 2**7 >> (offset % 8)
 
-      if offset_of_byte >= str.bytesize
-        str = zero_pad(str, offset_of_byte + 1)
-      end
+      str = zero_pad((data[key] || '').b, offset_of_byte + 1)
+      byte = str.getbyte(offset_of_byte)
+      str.setbyte(offset_of_byte, value.zero? ? byte & ~bitmask : byte | bitmask)
 
-      char_index = byte_index = offset_within_char = 0
-      str.each_char do |c|
-        if byte_index < offset_of_byte
-          char_index += 1
-          byte_index += c.bytesize
-        else
-          offset_within_char = byte_index - offset_of_byte
-          break
-        end
-      end
-
-      char = str[char_index]
-      char = char.chr if char.respond_to?(:chr) # ruby 1.8 vs 1.9
-      char_as_number = char.each_byte.reduce(0) do |a, byte|
-        (a << 8) + byte
-      end
-
-      bitmask_length = (char.bytesize * 8 - offset_within_char * 8 - offset_within_byte - 1)
-      bitmask = 1 << bitmask_length
-
-      if value.zero?
-        bitmask ^= 2**(char.bytesize * 8) - 1
-        char_as_number &= bitmask
-      else
-        char_as_number |= bitmask
-      end
-
-      str[char_index] = char_as_number.chr
-
-      data[key] = str
+      data[key] = join_bytes(str)
       retval
     end
 
@@ -367,9 +340,10 @@ class MockRedis
       value = value.to_s
       old_value = data[key] || ''
 
-      prefix = zero_pad(old_value[0...offset], offset)
-      data[key] = prefix + value + (old_value[(offset + value.length)..] || '')
-      data[key].length
+      prefix = zero_pad(old_value.byteslice(0...offset), offset)
+      suffix = old_value.byteslice((offset + value.bytesize)..) || ''
+      data[key] = join_bytes(prefix, value, suffix)
+      data[key].bytesize
     end
 
     def strlen(key)
@@ -391,6 +365,13 @@ class MockRedis
           raise Error.wrong_type_error(self)
         end
       end
+    end
+
+    # Redis strings are bytes. Like redis-rb, return them as UTF-8 if they are valid UTF-8
+    # and as binary otherwise.
+    def join_bytes(*strings)
+      bytes = strings.map(&:b).join.force_encoding(Encoding::UTF_8)
+      bytes.valid_encoding? ? bytes : bytes.b
     end
 
     def set_bitfield(key, value, is_signed, type_size, offset)

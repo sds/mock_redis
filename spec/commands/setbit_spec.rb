@@ -38,6 +38,27 @@ RSpec.describe '#setbit(key, offset)' do
     expect(@redises.get(@key)).to eq("h\000@")
   end
 
+  it 'expands multibyte strings to the offset in bytes' do
+    @redises.set(@key, '€')
+    @redises.setbit(@key, 33, 1)
+    expect(@redises.get(@key)).to eq("€\000@")
+  end
+
+  it 'changes a single byte of a multibyte character' do
+    @redises.set(@key, '€')
+    @redises.setbit(@key, 23, 1)
+    expect(@redises.get(@key)).to eq('₭')
+    @redises.setbit(@key, 0, 0)
+    expect(@redises.get(@key)).to eq("b\x82\xAD".b)
+  end
+
+  it 'works after appending to binary data' do
+    @redises.set(@key, "\xC2\x80".b)
+    @redises.append(@key, 'x')
+    @redises.setbit(@key, 7, 1)
+    expect(@redises.get(@key)).to eq("\u00C0x")
+  end
+
   it 'treats missing keys as empty strings' do
     @redises.del(@key)
     @redises.setbit(@key, 1, 1)

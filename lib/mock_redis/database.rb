@@ -453,7 +453,7 @@ class MockRedis
     end
 
     def zero_pad(string, desired_length)
-      padding = "\000" * [(desired_length - string.length), 0].max
+      padding = "\000" * [(desired_length - string.bytesize), 0].max
       string + padding
     end
 
