@@ -26,5 +26,23 @@ RSpec.describe '#setrange(key, offset, value)' do
     expect(@redises.get(other_key)).to eq('1')
   end
 
+  it 'counts the offset and the returned length in bytes' do
+    @redises.set(@key, '日本語')
+    expect(@redises.setrange(@key, 3, '月')).to eq(9)
+    expect(@redises.get(@key)).to eq('日月語')
+  end
+
+  it 'overwrites as many bytes as the value has' do
+    @redises.set(@key, 'abcdefgh')
+    expect(@redises.setrange(@key, 1, '日本')).to eq(8)
+    expect(@redises.get(@key)).to eq('a日本h')
+  end
+
+  it 'zero-pads multibyte strings to the offset in bytes' do
+    @redises.set(@key, '日本')
+    expect(@redises.setrange(@key, 8, 'X')).to eq(9)
+    expect(@redises.get(@key)).to eq("日本\000\000X")
+  end
+
   it_should_behave_like 'a string-only command'
 end
