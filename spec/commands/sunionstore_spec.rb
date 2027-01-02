@@ -33,6 +33,14 @@ RSpec.describe '#sunionstore(destination, key [, key, ...])' do
     expect(@redises.smembers(@destination)).to eq(%w[7 5 3 2])
   end
 
+  it 'removes the expiration of destination' do
+    @redises.sadd(@destination, 42)
+    @redises.expire(@destination, 1000)
+
+    @redises.sunionstore(@destination, @primes)
+    expect(@redises.ttl(@destination)).to eq(-1)
+  end
+
   it 'correctly unions and stores when the destination is empty and is one of the arguments' do
     @redises.sunionstore(@destination, @destination, @primes)
 

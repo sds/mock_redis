@@ -33,6 +33,14 @@ RSpec.describe '#sinterstore(destination, key [, key, ...])' do
     expect(@redises.smembers(@destination)).to eq(%w[7 5 3 2])
   end
 
+  it 'removes the expiration of destination' do
+    @redises.sadd(@destination, 42)
+    @redises.expire(@destination, 1000)
+
+    @redises.sinterstore(@destination, @primes)
+    expect(@redises.ttl(@destination)).to eq(-1)
+  end
+
   it 'raises an error if given 0 sets' do
     expect do
       @redises.sinterstore(@destination)
